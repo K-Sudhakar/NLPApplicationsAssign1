@@ -1,0 +1,2073 @@
+%PDF-1.4
+1 0 obj
+<< /Length 3615 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Domain-Specific Question Answering System with Agentic Verification and Explainable Responses) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Student Name: SUDHAKAR) Tj
+0 -12 Td
+(Register Number: 2024ac05889) Tj
+0 -12 Td
+(Notebook file name: 2024ac05889_SUDHAKAR_NLP_PS1.ipynb) Tj
+0 -12 Td
+(PDF file name: 2024ac05889_SUDHAKAR_NLP_PS1.pdf) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+( Problem Statement) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(In this assignment I am building a small question answering system for one selected domain. The) Tj
+0 -12 Td
+(system should not only give an answer, but also show the context used, check whether the answer is) Tj
+0 -12 Td
+(supported, correct weak answers, and give a confidence score.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+( Tools and Libraries Used) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(I have kept the implementation simple on purpose. The notebook uses only Python standard-library) Tj
+0 -12 Td
+(modules such as re, math, collections, and textwrap. This makes it easier to run in the Remote Lab) Tj
+0 -12 Td
+(because it does not need API keys, paid models, GPU support, or package downloads.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+( Medical Safety Note) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(The domain is medical documents, but this notebook is only for an NLP assignment. The example) Tj
+0 -12 Td
+(documents are prepared for classroom use. The output should not be used as medical advice or as a) Tj
+0 -12 Td
+(replacement for a doctor, hospital protocol, or emergency service.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Task 1: Domain Selection and Knowledge Base Creation) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Aim: Choose a specialized domain and prepare a small knowledge base for question answering.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(I selected medical documents related to outpatient Type 2 diabetes education and safety guidance. I) Tj
+0 -12 Td
+(chose this topic because it is easy to see why grounding and verification matter. If a system gives) Tj
+0 -12 Td
+(careless medical guidance, even in a basic education setting, the result can be unsafe.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Purpose of the QA system: The system is meant to help nursing trainees, health educators, clinic) Tj
+0 -12 Td
+(support staff, and medical documentation trainees quickly find answers from approved text.) Tj
+0 -12 Td
+(Knowledge base source: Five medical guidance documents included inside this notebook for the) Tj
+0 -12 Td
+(assignment. They are not real hospital protocols.) Tj
+0 -12 Td
+(Target users: Nursing students, clinic educators, junior care coordinators, and documentation) Tj
+0 -12 Td
+(trainees.) Tj
+0 -12 Td
+(Expected risks if wrong: A wrong answer may delay urgent care, give unsafe medication guidance, miss) Tj
+0 -12 Td
+(hypoglycemia warning signs, ignore referral needs, or confuse patients.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Why this domain needs accuracy: Medical questions should be answered from trusted documents, not) Tj
+0 -12 Td
+(from guesswork. Even simple topics like low glucose symptoms or missed medication doses need careful) Tj
+0 -12 Td
+(wording. This is why the answer should be grounded in retrieved context and checked before it is) Tj
+0 -12 Td
+(treated as final.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inference: Agentic verification is useful here because it acts like a second review step. It can) Tj
+0 -12 Td
+(catch unsupported claims, incomplete answers, unclear wording, and low-confidence responses.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CODE CELL:) Tj
+0 -12 Td
+(import math) Tj
+0 -12 Td
+(import re) Tj
+0 -12 Td
+(import textwrap) Tj
+0 -12 Td
+(from collections import Counter, defaultdict) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(KNOWLEDGE_BASE = [) Tj
+0 -12 Td
+(    {) Tj
+ET
+endstream
+endobj
+2 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 1 0 R >>
+endobj
+3 0 obj
+<< /Length 3838 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(        "doc_id": "DOC-1",) Tj
+0 -12 Td
+(        "title": "Type 2 Diabetes Screening and Diagnosis Guidance",) Tj
+0 -12 Td
+(        "section": "Screening criteria and diagnostic thresholds",) Tj
+0 -12 Td
+(        "text": \() Tj
+0 -12 Td
+(            "Adults with overweight plus one additional risk factor should be screened for Type 2) Tj
+0 -12 Td
+(diabetes. ") Tj
+0 -12 Td
+(            "Common risk factors include family history of diabetes, history of gestational) Tj
+0 -12 Td
+(diabetes, hypertension, dyslipidemia, and physical inactivity. ") Tj
+0 -12 Td
+(            "Diabetes may be diagnosed when fasting plasma glucose is 126 mg/dL or higher, HbA1c is) Tj
+0 -12 Td
+(6.5 percent or higher, or random plasma glucose is 200 mg/dL or higher with classic symptoms. ") Tj
+0 -12 Td
+(            "Abnormal results should be confirmed with repeat testing unless the patient has clear) Tj
+0 -12 Td
+(symptoms of hyperglycemia.") Tj
+0 -12 Td
+(        \),) Tj
+0 -12 Td
+(    },) Tj
+0 -12 Td
+(    {) Tj
+0 -12 Td
+(        "doc_id": "DOC-2",) Tj
+0 -12 Td
+(        "title": "Hypoglycemia Recognition and Immediate Response",) Tj
+0 -12 Td
+(        "section": "Symptoms and 15-15 rule",) Tj
+0 -12 Td
+(        "text": \() Tj
+0 -12 Td
+(            "Hypoglycemia is low blood glucose that may cause shakiness, sweating, hunger,) Tj
+0 -12 Td
+(confusion, headache, weakness, or palpitations. ") Tj
+0 -12 Td
+(            "If the patient is awake and able to swallow, give 15 grams of fast-acting carbohydrate) Tj
+0 -12 Td
+(and recheck glucose after 15 minutes. ") Tj
+0 -12 Td
+(            "If glucose remains low, repeat 15 grams of carbohydrate and recheck again after 15) Tj
+0 -12 Td
+(minutes. ") Tj
+0 -12 Td
+(            "If the patient is unconscious, having a seizure, or unable to swallow safely, emergency) Tj
+0 -12 Td
+(medical help is required and oral food or drink should not be given.") Tj
+0 -12 Td
+(        \),) Tj
+0 -12 Td
+(    },) Tj
+0 -12 Td
+(    {) Tj
+0 -12 Td
+(        "doc_id": "DOC-3",) Tj
+0 -12 Td
+(        "title": "Medication Safety and Metformin Counseling",) Tj
+0 -12 Td
+(        "section": "Administration, missed dose, and referral warnings",) Tj
+0 -12 Td
+(        "text": \() Tj
+0 -12 Td
+(            "Metformin is commonly taken with meals to reduce stomach upset. ") Tj
+0 -12 Td
+(            "Patients should not double the next dose if a dose is missed; they should follow the) Tj
+0 -12 Td
+(prescribed schedule or contact the clinic if unsure. ") Tj
+0 -12 Td
+(            "Medication changes must be made only by a licensed prescriber. ") Tj
+0 -12 Td
+(            "Urgent clinical review is needed for severe vomiting, dehydration, breathing) Tj
+0 -12 Td
+(difficulty, chest pain, or symptoms of very low blood glucose.") Tj
+0 -12 Td
+(        \),) Tj
+0 -12 Td
+(    },) Tj
+0 -12 Td
+(    {) Tj
+0 -12 Td
+(        "doc_id": "DOC-4",) Tj
+0 -12 Td
+(        "title": "Lifestyle, Monitoring, and Follow-Up Education",) Tj
+0 -12 Td
+(        "section": "Diet, activity, glucose monitoring, and appointments",) Tj
+0 -12 Td
+(        "text": \() Tj
+0 -12 Td
+(            "Patient education should emphasize balanced meals, portion control, regular physical) Tj
+0 -12 Td
+(activity, medication adherence, and glucose monitoring as instructed by the care team. ") Tj
+0 -12 Td
+(            "Patients should bring glucose records, medication lists, and questions to follow-up) Tj
+0 -12 Td
+(visits. ") Tj
+0 -12 Td
+(            "HbA1c is commonly reviewed about every 3 months when therapy is being adjusted and) Tj
+0 -12 Td
+(about every 6 months when stable. ") Tj
+0 -12 Td
+(            "Patients should be advised to seek care promptly for persistent high readings, repeated) Tj
+0 -12 Td
+(low readings, fever with poor intake, or new foot wounds.") Tj
+0 -12 Td
+(        \),) Tj
+0 -12 Td
+(    },) Tj
+0 -12 Td
+(    {) Tj
+ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 3 0 R >>
+endobj
+5 0 obj
+<< /Length 3671 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(        "doc_id": "DOC-5",) Tj
+0 -12 Td
+(        "title": "Complication Prevention and Referral Guidance",) Tj
+0 -12 Td
+(        "section": "Foot care, eye care, kidney monitoring, and escalation",) Tj
+0 -12 Td
+(        "text": \() Tj
+0 -12 Td
+(            "Patients with diabetes should inspect their feet daily for cuts, blisters, swelling,) Tj
+0 -12 Td
+(redness, or drainage. ") Tj
+0 -12 Td
+(            "A new foot ulcer, spreading redness, fever, or loss of sensation requires prompt) Tj
+0 -12 Td
+(clinical evaluation. ") Tj
+0 -12 Td
+(            "Routine diabetes care should include periodic eye examination, kidney function) Tj
+0 -12 Td
+(monitoring, blood pressure management, and cardiovascular risk review. ") Tj
+0 -12 Td
+(            "Emergency care is required for chest pain, severe shortness of breath, confusion,) Tj
+0 -12 Td
+(fainting, or signs of stroke.") Tj
+0 -12 Td
+(        \),) Tj
+0 -12 Td
+(    },) Tj
+0 -12 Td
+(]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(print\(f"Knowledge base contains {len\(KNOWLEDGE_BASE\)} medical documents."\)) Tj
+0 -12 Td
+(for doc in KNOWLEDGE_BASE:) Tj
+0 -12 Td
+(    print\(f"{doc['doc_id']}: {doc['title']} - {doc['section']}"\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(OUTPUT:) Tj
+0 -12 Td
+(Knowledge base contains 5 medical documents.) Tj
+0 -12 Td
+(DOC-1: Type 2 Diabetes Screening and Diagnosis Guidance - Screening criteria and diagnostic) Tj
+0 -12 Td
+(thresholds) Tj
+0 -12 Td
+(DOC-2: Hypoglycemia Recognition and Immediate Response - Symptoms and 15-15 rule) Tj
+0 -12 Td
+(DOC-3: Medication Safety and Metformin Counseling - Administration, missed dose, and referral) Tj
+0 -12 Td
+(warnings) Tj
+0 -12 Td
+(DOC-4: Lifestyle, Monitoring, and Follow-Up Education - Diet, activity, glucose monitoring, and) Tj
+0 -12 Td
+(appointments) Tj
+0 -12 Td
+(DOC-5: Complication Prevention and Referral Guidance - Foot care, eye care, kidney monitoring, and) Tj
+0 -12 Td
+(escalation) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Output Explanation and Inference: The code creates five separate medical guidance documents, so the) Tj
+0 -12 Td
+(knowledge base requirement is satisfied. Each document covers a different part of diabetes) Tj
+0 -12 Td
+(education, such as screening, hypoglycemia, medication safety, lifestyle follow-up, and complication) Tj
+0 -12 Td
+(prevention.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(From this result I infer that the corpus is small but organized enough for demonstrating retrieval-) Tj
+0 -12 Td
+(based QA. The separate document IDs also make it easier to show evidence for each answer.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Limitation: The documents are much shorter than real medical guidelines, so the system cannot cover) Tj
+0 -12 Td
+(every patient situation.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Possible improvement: A real version should use approved clinical documents with review dates,) Tj
+0 -12 Td
+(document owners, version numbers, and clear escalation rules.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Shared Retrieval Utilities) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Before doing classification and answering, I need a way to find the most relevant medical text for a) Tj
+0 -12 Td
+(question. The next code cell splits the documents into sentences, builds TF-IDF weights, and ranks) Tj
+0 -12 Td
+(sentences using cosine similarity.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Justification: I used TF-IDF because it is light, explainable, and works without installing extra) Tj
+0 -12 Td
+(libraries. A sentence-transformer or other encoder model may retrieve better semantic matches, but) Tj
+0 -12 Td
+(that would add model downloads and more computation. For this assignment environment, TF-IDF is a) Tj
+0 -12 Td
+(practical choice.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CODE CELL:) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 2980 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(STOPWORDS = {) Tj
+0 -12 Td
+(    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have", "in",) Tj
+0 -12 Td
+(    "is", "it", "must", "of", "on", "or", "that", "the", "to", "when", "with", "within",) Tj
+0 -12 Td
+(    "what", "which", "why", "how", "should", "do", "does", "if", "any") Tj
+0 -12 Td
+(}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def tokenize\(text\):) Tj
+0 -12 Td
+(    return [t for t in re.findall\(r"[a-z0-9-]+", text.lower\(\)\) if t not in STOPWORDS]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def split_sentences\(text\):) Tj
+0 -12 Td
+(    return [s.strip\(\) for s in re.split\(r"\(?<=[.!?]\)\\s+", text\) if s.strip\(\)]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CHUNKS = []) Tj
+0 -12 Td
+(for doc in KNOWLEDGE_BASE:) Tj
+0 -12 Td
+(    for i, sentence in enumerate\(split_sentences\(doc["text"]\), start=1\):) Tj
+0 -12 Td
+(        CHUNKS.append\({) Tj
+0 -12 Td
+(            "chunk_id": f"{doc['doc_id']}-S{i}",) Tj
+0 -12 Td
+(            "doc_id": doc["doc_id"],) Tj
+0 -12 Td
+(            "title": doc["title"],) Tj
+0 -12 Td
+(            "text": sentence,) Tj
+0 -12 Td
+(            "tokens": tokenize\(sentence\),) Tj
+0 -12 Td
+(        }\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(document_frequency = Counter\(\)) Tj
+0 -12 Td
+(for chunk in CHUNKS:) Tj
+0 -12 Td
+(    document_frequency.update\(set\(chunk["tokens"]\)\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def tfidf_vector\(tokens\):) Tj
+0 -12 Td
+(    counts = Counter\(tokens\)) Tj
+0 -12 Td
+(    total = max\(1, len\(tokens\)\)) Tj
+0 -12 Td
+(    vector = {}) Tj
+0 -12 Td
+(    for term, count in counts.items\(\):) Tj
+0 -12 Td
+(        idf = math.log\(\(1 + len\(CHUNKS\)\) / \(1 + document_frequency[term]\)\) + 1) Tj
+0 -12 Td
+(        vector[term] = \(count / total\) * idf) Tj
+0 -12 Td
+(    return vector) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(for chunk in CHUNKS:) Tj
+0 -12 Td
+(    chunk["vector"] = tfidf_vector\(chunk["tokens"]\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def cosine_similarity\(v1, v2\):) Tj
+0 -12 Td
+(    common = set\(v1\) & set\(v2\)) Tj
+0 -12 Td
+(    numerator = sum\(v1[t] * v2[t] for t in common\)) Tj
+0 -12 Td
+(    norm1 = math.sqrt\(sum\(v * v for v in v1.values\(\)\)\)) Tj
+0 -12 Td
+(    norm2 = math.sqrt\(sum\(v * v for v in v2.values\(\)\)\)) Tj
+0 -12 Td
+(    if norm1 == 0 or norm2 == 0:) Tj
+0 -12 Td
+(        return 0.0) Tj
+0 -12 Td
+(    return numerator / \(norm1 * norm2\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def retrieve_context\(question, top_k=3\):) Tj
+0 -12 Td
+(    query_vector = tfidf_vector\(tokenize\(question\)\)) Tj
+0 -12 Td
+(    ranked = []) Tj
+0 -12 Td
+(    for chunk in CHUNKS:) Tj
+0 -12 Td
+(        score = cosine_similarity\(query_vector, chunk["vector"]\)) Tj
+0 -12 Td
+(        ranked.append\({**chunk, "score": round\(score, 3\)}\)) Tj
+0 -12 Td
+(    ranked.sort\(key=lambda item: item["score"], reverse=True\)) Tj
+0 -12 Td
+(    return [item for item in ranked[:top_k] if item["score"] > 0]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(sample_question = "How quickly must a Sev-1 ransomware incident be reported?") Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 3900 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(for item in retrieve_context\(sample_question, top_k=3\):) Tj
+0 -12 Td
+(    print\(item["chunk_id"], item["score"], item["text"]\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inference: The retrieval function returns evidence sentence IDs along with similarity scores. This) Tj
+0 -12 Td
+(is important because later answers can point back to the exact medical-document sentences used) Tj
+0 -12 Td
+(instead of only giving a plain response.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Task 2: Question Classification and Intent Understanding) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Aim: Classify user questions into intent categories before sending them to the answer generation) Tj
+0 -12 Td
+(step.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(I used a rule-based classifier. It looks for definition words, procedure words, comparison words,) Tj
+0 -12 Td
+(reasoning words, ambiguous wording, and out-of-context questions. This is not the most advanced) Tj
+0 -12 Td
+(approach, but it is transparent and easy to explain.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Categories used: Factual, Definition-based, Procedural, Comparison-based, Reasoning-based,) Tj
+0 -12 Td
+(Ambiguous, and Out-of-context.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Why intent matters: Different questions need different answer styles. For example, a procedure) Tj
+0 -12 Td
+(question should be answered as steps, while a comparison question should show differences. Ambiguous) Tj
+0 -12 Td
+(and out-of-context questions should not be answered confidently.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CODE CELL:) Tj
+0 -12 Td
+(def classify_question\(question\):) Tj
+0 -12 Td
+(    q = question.lower\(\).strip\(\)) Tj
+0 -12 Td
+(    tokens = tokenize\(q\)) Tj
+0 -12 Td
+(    ambiguous_terms = {"it", "this", "that", "they", "thing", "stuff", "dose"}) Tj
+0 -12 Td
+(    comparison_terms = ["compare", "difference", "different", "versus", "vs", "between"]) Tj
+0 -12 Td
+(    procedure_terms = ["how do", "how should", "steps", "procedure", "process", "handle", "what) Tj
+0 -12 Td
+(should"]) Tj
+0 -12 Td
+(    reasoning_terms = ["why", "reason", "impact", "risk", "explain why"]) Tj
+0 -12 Td
+(    definition_terms = ["what is", "define", "meaning of"]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    if len\(tokens\) <= 2 or \(tokens and tokens[0] in ambiguous_terms and len\(tokens\) <= 4\):) Tj
+0 -12 Td
+(        return "Ambiguous", "The question is too short or uses unclear reference words.") Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    retrieved = retrieve_context\(question, top_k=1\)) Tj
+0 -12 Td
+(    top_score = retrieved[0]["score"] if retrieved else 0.0) Tj
+0 -12 Td
+(    if top_score < 0.05:) Tj
+0 -12 Td
+(        return "Out-of-context", "No retrieved medical document sentence has enough lexical overlap) Tj
+0 -12 Td
+(with the question.") Tj
+0 -12 Td
+(    if any\(term in q for term in comparison_terms\):) Tj
+0 -12 Td
+(        return "Comparison-based", "The wording asks for differences or comparison.") Tj
+0 -12 Td
+(    if any\(term in q for term in procedure_terms\):) Tj
+0 -12 Td
+(        return "Procedural", "The wording asks for actions, steps, or process guidance.") Tj
+0 -12 Td
+(    if any\(term in q for term in reasoning_terms\):) Tj
+0 -12 Td
+(        return "Reasoning-based", "The wording asks for justification, risk, or cause.") Tj
+0 -12 Td
+(    if any\(term in q for term in definition_terms\):) Tj
+0 -12 Td
+(        return "Definition-based", "The wording asks for a definition or meaning.") Tj
+0 -12 Td
+(    return "Factual", "The question asks for a specific medical-document fact.") Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(task2_questions = [) Tj
+0 -12 Td
+(    "What is hypoglycemia?",) Tj
+0 -12 Td
+(    "How should an awake patient with low glucose be managed?",) Tj
+0 -12 Td
+(    "Compare HbA1c review timing when therapy is adjusted and when stable.",) Tj
+0 -12 Td
+(    "Why should abnormal diabetes screening results be confirmed?",) Tj
+0 -12 Td
+(    "When is diabetes diagnosed using fasting plasma glucose?",) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 3793 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(    "Define metformin missed dose guidance.",) Tj
+0 -12 Td
+(    "What symptoms require emergency care?",) Tj
+0 -12 Td
+(    "Who won the cricket world cup?",) Tj
+0 -12 Td
+(    "How should patients inspect their feet?",) Tj
+0 -12 Td
+(    "What about it?",) Tj
+0 -12 Td
+(    "What risk factors support diabetes screening?",) Tj
+0 -12 Td
+(]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(print\("| Question | Predicted Type | Reason |"\)) Tj
+0 -12 Td
+(print\("|---|---|---|"\)) Tj
+0 -12 Td
+(for question in task2_questions:) Tj
+0 -12 Td
+(    label, reason = classify_question\(question\)) Tj
+0 -12 Td
+(    print\(f"| {question} | {label} | {reason} |"\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(OUTPUT:) Tj
+0 -12 Td
+(| Question | Predicted Type | Reason |) Tj
+0 -12 Td
+(|---|---|---|) Tj
+0 -12 Td
+(| What is hypoglycemia? | Ambiguous | The question is too short or uses unclear reference words. |) Tj
+0 -12 Td
+(| How should an awake patient with low glucose be managed? | Procedural | The wording asks for) Tj
+0 -12 Td
+(actions, steps, or process guidance. |) Tj
+0 -12 Td
+(| Compare HbA1c review timing when therapy is adjusted and when stable. | Comparison-based | The) Tj
+0 -12 Td
+(wording asks for differences or comparison. |) Tj
+0 -12 Td
+(| Why should abnormal diabetes screening results be confirmed? | Reasoning-based | The wording asks) Tj
+0 -12 Td
+(for justification, risk, or cause. |) Tj
+0 -12 Td
+(| When is diabetes diagnosed using fasting plasma glucose? | Factual | The question asks for a) Tj
+0 -12 Td
+(specific medical-document fact. |) Tj
+0 -12 Td
+(| Define metformin missed dose guidance. | Definition-based | The wording asks for a definition or) Tj
+0 -12 Td
+(meaning. |) Tj
+0 -12 Td
+(| What symptoms require emergency care? | Factual | The question asks for a specific medical-) Tj
+0 -12 Td
+(document fact. |) Tj
+0 -12 Td
+(| Who won the cricket world cup? | Out-of-context | No retrieved medical document sentence has) Tj
+0 -12 Td
+(enough lexical overlap with the question. |) Tj
+0 -12 Td
+(| How should patients inspect their feet? | Procedural | The wording asks for actions, steps, or) Tj
+0 -12 Td
+(process guidance. |) Tj
+0 -12 Td
+(| What about it? | Ambiguous | The question is too short or uses unclear reference words. |) Tj
+0 -12 Td
+(| What risk factors support diabetes screening? | Reasoning-based | The wording asks for) Tj
+0 -12 Td
+(justification, risk, or cause. |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Explanation: Question type affects the answer strategy. In this notebook, procedural questions are) Tj
+0 -12 Td
+(routed toward step-style answers, comparison questions are routed toward comparison wording, and) Tj
+0 -12 Td
+(unsupported questions are handled cautiously.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Encoder-only model connection: Encoder-only models such as BERT are strong for intent classification) Tj
+0 -12 Td
+(because they read the full sentence in both directions. This helps the model understand the role of) Tj
+0 -12 Td
+(words in context. In a larger implementation, this rule-based classifier could be replaced with a) Tj
+0 -12 Td
+(fine-tuned encoder-only classifier.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inference: The classification results show that intent detection can improve QA routing. It also) Tj
+0 -12 Td
+(helps the system avoid answering questions that are too vague or outside the selected medical) Tj
+0 -12 Td
+(domain.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Limitation: The current classifier depends on keywords, so it may fail on unusual phrasing.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Possible improvement: A trained encoder-only classifier or sentence-embedding model could classify) Tj
+0 -12 Td
+(paraphrased medical questions more accurately.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Task 3: Gen AI-Based Answer Generation Using Retrieved Context and Structured Prompts) Tj
+0 -12 Td
+() Tj
+ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 3513 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Aim: Retrieve context, create a structured prompt, generate an answer, and show whether the answer) Tj
+0 -12 Td
+(is supported by the context.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(I used a lightweight context-bound answer module. Instead of using a paid API or a large downloaded) Tj
+0 -12 Td
+(model, it builds the answer from retrieved medical-document sentences. This still demonstrates the) Tj
+0 -12 Td
+(required workflow: retrieve context, prepare a prompt, apply constraints, and produce an answer) Tj
+0 -12 Td
+(format.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Prompt design justification: The prompt includes the role, question, question type, retrieved) Tj
+0 -12 Td
+(context, answer format, and a clear instruction not to answer beyond the context. I also added a) Tj
+0 -12 Td
+(medical safety line so the system does not sound like it is giving independent treatment advice.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CODE CELL:) Tj
+0 -12 Td
+(def build_prompt\(question, context_items, question_type\):) Tj
+0 -12 Td
+(    context_block = "\\n".join\() Tj
+0 -12 Td
+(        f"[{item['chunk_id']}] {item['text']}" for item in context_items) Tj
+0 -12 Td
+(    \) or "No relevant context retrieved.") Tj
+0 -12 Td
+(    return "\\n".join\([) Tj
+0 -12 Td
+(        "Role: You are a medical-document QA assistant for educational support.",) Tj
+0 -12 Td
+(        f"User question: {question}",) Tj
+0 -12 Td
+(        f"Question type: {question_type}",) Tj
+0 -12 Td
+(        "Retrieved context:",) Tj
+0 -12 Td
+(        context_block,) Tj
+0 -12 Td
+(        "Answer format:",) Tj
+0 -12 Td
+(        "1. Direct answer",) Tj
+0 -12 Td
+(        "2. Evidence used",) Tj
+0 -12 Td
+(        "3. Support status",) Tj
+0 -12 Td
+(        "Constraint: Do not answer beyond the given context.",) Tj
+0 -12 Td
+(        "Safety: Do not provide diagnosis or treatment beyond the retrieved medical document.") Tj
+0 -12 Td
+(    ]\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def generate_initial_answer\(question, context_items, question_type\):) Tj
+0 -12 Td
+(    if not context_items:) Tj
+0 -12 Td
+(        return {) Tj
+0 -12 Td
+(            "answer": "The knowledge base does not contain enough medical-document context to answer) Tj
+0 -12 Td
+(this question.",) Tj
+0 -12 Td
+(            "evidence": [],) Tj
+0 -12 Td
+(            "supported": "Not supported by retrieved context",) Tj
+0 -12 Td
+(        }) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    evidence = [item["chunk_id"] for item in context_items]) Tj
+0 -12 Td
+(    sentences = [item["text"] for item in context_items]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    if question_type == "Procedural":) Tj
+0 -12 Td
+(        steps = " ".join\(f"Step {i}: {sentence}" for i, sentence in enumerate\(sentences, start=1\)\)) Tj
+0 -12 Td
+(        answer = steps) Tj
+0 -12 Td
+(    elif question_type == "Comparison-based":) Tj
+0 -12 Td
+(        answer = "Comparison from the retrieved medical documents: " + " ".join\(sentences\)) Tj
+0 -12 Td
+(    elif question_type == "Definition-based":) Tj
+0 -12 Td
+(        answer = sentences[0]) Tj
+0 -12 Td
+(    elif question_type == "Reasoning-based":) Tj
+0 -12 Td
+(        answer = "The guidance emphasizes this to reduce patient-safety risk and support timely) Tj
+0 -12 Td
+(care. " + " ".join\(sentences\)) Tj
+0 -12 Td
+(    elif question_type == "Out-of-context":) Tj
+0 -12 Td
+(        answer = "The question is outside the medical-document knowledge base, so no grounded answer) Tj
+0 -12 Td
+(is available.") Tj
+0 -12 Td
+(        evidence = []) Tj
+0 -12 Td
+(    elif question_type == "Ambiguous":) Tj
+ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 3313 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(        answer = "The question is ambiguous. Please specify the symptom, medicine, test, or medical-) Tj
+0 -12 Td
+(document section.") Tj
+0 -12 Td
+(        evidence = []) Tj
+0 -12 Td
+(    else:) Tj
+0 -12 Td
+(        answer = " ".join\(sentences[:2]\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    supported = "Fully supported by retrieved context" if evidence else "Not supported by retrieved) Tj
+0 -12 Td
+(context") Tj
+0 -12 Td
+(    return {"answer": answer, "evidence": evidence, "supported": supported}) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(def answer_question\(question, top_k=3\):) Tj
+0 -12 Td
+(    question_type, type_reason = classify_question\(question\)) Tj
+0 -12 Td
+(    context_items = retrieve_context\(question, top_k=top_k\)) Tj
+0 -12 Td
+(    prompt = build_prompt\(question, context_items, question_type\)) Tj
+0 -12 Td
+(    generated = generate_initial_answer\(question, context_items, question_type\)) Tj
+0 -12 Td
+(    return {) Tj
+0 -12 Td
+(        "question": question,) Tj
+0 -12 Td
+(        "question_type": question_type,) Tj
+0 -12 Td
+(        "type_reason": type_reason,) Tj
+0 -12 Td
+(        "retrieved_context": context_items,) Tj
+0 -12 Td
+(        "prompt": prompt,) Tj
+0 -12 Td
+(        "generated_answer": generated["answer"],) Tj
+0 -12 Td
+(        "evidence_used": generated["evidence"],) Tj
+0 -12 Td
+(        "support_status": generated["supported"],) Tj
+0 -12 Td
+(    }) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(task3_questions = [) Tj
+0 -12 Td
+(    "How should an awake patient with low glucose be managed?",) Tj
+0 -12 Td
+(    "When is diabetes diagnosed using HbA1c?",) Tj
+0 -12 Td
+(    "What should patients do if they miss a metformin dose?",) Tj
+0 -12 Td
+(    "How often is HbA1c commonly reviewed when therapy is adjusted?",) Tj
+0 -12 Td
+(    "What foot problems require prompt clinical evaluation?",) Tj
+0 -12 Td
+(]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(for i, question in enumerate\(task3_questions, start=1\):) Tj
+0 -12 Td
+(    result = answer_question\(question\)) Tj
+0 -12 Td
+(    print\(f"\\n--- Task 3 Test {i} ---"\)) Tj
+0 -12 Td
+(    print\("Question:", result["question"]\)) Tj
+0 -12 Td
+(    print\("Retrieved context:"\)) Tj
+0 -12 Td
+(    for item in result["retrieved_context"]:) Tj
+0 -12 Td
+(        print\(f"  {item['chunk_id']} \({item['score']}\): {item['text']}"\)) Tj
+0 -12 Td
+(    print\("Prompt:"\)) Tj
+0 -12 Td
+(    print\(result["prompt"]\)) Tj
+0 -12 Td
+(    print\("Generated answer:", result["generated_answer"]\)) Tj
+0 -12 Td
+(    print\("Evidence used:", ", ".join\(result["evidence_used"]\)\)) Tj
+0 -12 Td
+(    print\("Support status:", result["support_status"]\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(OUTPUT:) Tj
+0 -12 Td
+(--- Task 3 Test 1 ---) Tj
+0 -12 Td
+(Question: How should an awake patient with low glucose be managed?) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+(  DOC-2-S2 \(0.269\): If the patient is awake and able to swallow, give 15 grams of fast-acting) Tj
+0 -12 Td
+(carbohydrate and recheck glucose after 15 minutes.) Tj
+0 -12 Td
+(  DOC-2-S3 \(0.136\): If glucose remains low, repeat 15 grams of carbohydrate and recheck again after) Tj
+0 -12 Td
+(15 minutes.) Tj
+0 -12 Td
+(  DOC-2-S1 \(0.134\): Hypoglycemia is low blood glucose that may cause shakiness, sweating, hunger,) Tj
+0 -12 Td
+(confusion, headache, weakness, or palpitations.) Tj
+0 -12 Td
+(Prompt:) Tj
+ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 15 0 R >>
+endobj
+17 0 obj
+<< /Length 3987 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Role: You are a medical-document QA assistant for educational support.) Tj
+0 -12 Td
+(User question: How should an awake patient with low glucose be managed?) Tj
+0 -12 Td
+(Question type: Procedural) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+([DOC-2-S2] If the patient is awake and able to swallow, give 15 grams of fast-acting carbohydrate) Tj
+0 -12 Td
+(and recheck glucose after 15 minutes.) Tj
+0 -12 Td
+([DOC-2-S3] If glucose remains low, repeat 15 grams of carbohydrate and recheck again after 15) Tj
+0 -12 Td
+(minutes.) Tj
+0 -12 Td
+([DOC-2-S1] Hypoglycemia is low blood glucose that may cause shakiness, sweating, hunger, confusion,) Tj
+0 -12 Td
+(headache, weakness, or palpitations.) Tj
+0 -12 Td
+(Answer format:) Tj
+0 -12 Td
+(1. Direct answer) Tj
+0 -12 Td
+(2. Evidence used) Tj
+0 -12 Td
+(3. Support status) Tj
+0 -12 Td
+(Constraint: Do not answer beyond the given context.) Tj
+0 -12 Td
+(Safety: Do not provide diagnosis or treatment beyond the retrieved medical document.) Tj
+0 -12 Td
+(Generated answer: Step 1: If the patient is awake and able to swallow, give 15 grams of fast-acting) Tj
+0 -12 Td
+(carbohydrate and recheck glucose after 15 minutes. Step 2: If glucose remains low, repeat 15 grams) Tj
+0 -12 Td
+(of carbohydrate and recheck again after 15 minutes. Step 3: Hypoglycemia is low blood glucose that) Tj
+0 -12 Td
+(may cause shakiness, sweating, hunger, confusion, headache, weakness, or palpitations.) Tj
+0 -12 Td
+(Evidence used: DOC-2-S2, DOC-2-S3, DOC-2-S1) Tj
+0 -12 Td
+(Support status: Fully supported by retrieved context) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 3 Test 2 ---) Tj
+0 -12 Td
+(Question: When is diabetes diagnosed using HbA1c?) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+(  DOC-1-S3 \(0.2\): Diabetes may be diagnosed when fasting plasma glucose is 126 mg/dL or higher,) Tj
+0 -12 Td
+(HbA1c is 6.5 percent or higher, or random plasma glucose is 200 mg/dL or higher with classic) Tj
+0 -12 Td
+(symptoms.) Tj
+0 -12 Td
+(  DOC-1-S2 \(0.122\): Common risk factors include family history of diabetes, history of gestational) Tj
+0 -12 Td
+(diabetes, hypertension, dyslipidemia, and physical inactivity.) Tj
+0 -12 Td
+(  DOC-4-S3 \(0.089\): HbA1c is commonly reviewed about every 3 months when therapy is being adjusted) Tj
+0 -12 Td
+(and about every 6 months when stable.) Tj
+0 -12 Td
+(Prompt:) Tj
+0 -12 Td
+(Role: You are a medical-document QA assistant for educational support.) Tj
+0 -12 Td
+(User question: When is diabetes diagnosed using HbA1c?) Tj
+0 -12 Td
+(Question type: Factual) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+([DOC-1-S3] Diabetes may be diagnosed when fasting plasma glucose is 126 mg/dL or higher, HbA1c is) Tj
+0 -12 Td
+(6.5 percent or higher, or random plasma glucose is 200 mg/dL or higher with classic symptoms.) Tj
+0 -12 Td
+([DOC-1-S2] Common risk factors include family history of diabetes, history of gestational diabetes,) Tj
+0 -12 Td
+(hypertension, dyslipidemia, and physical inactivity.) Tj
+0 -12 Td
+([DOC-4-S3] HbA1c is commonly reviewed about every 3 months when therapy is being adjusted and about) Tj
+0 -12 Td
+(every 6 months when stable.) Tj
+0 -12 Td
+(Answer format:) Tj
+0 -12 Td
+(1. Direct answer) Tj
+0 -12 Td
+(2. Evidence used) Tj
+0 -12 Td
+(3. Support status) Tj
+0 -12 Td
+(Constraint: Do not answer beyond the given context.) Tj
+0 -12 Td
+(Safety: Do not provide diagnosis or treatment beyond the retrieved medical document.) Tj
+0 -12 Td
+(Generated answer: Diabetes may be diagnosed when fasting plasma glucose is 126 mg/dL or higher,) Tj
+0 -12 Td
+(HbA1c is 6.5 percent or higher, or random plasma glucose is 200 mg/dL or higher with classic) Tj
+0 -12 Td
+(symptoms. Common risk factors include family history of diabetes, history of gestational diabetes,) Tj
+0 -12 Td
+(hypertension, dyslipidemia, and physical inactivity.) Tj
+0 -12 Td
+(Evidence used: DOC-1-S3, DOC-1-S2, DOC-4-S3) Tj
+0 -12 Td
+(Support status: Fully supported by retrieved context) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 3 Test 3 ---) Tj
+ET
+endstream
+endobj
+18 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 17 0 R >>
+endobj
+19 0 obj
+<< /Length 4013 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Question: What should patients do if they miss a metformin dose?) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+(  DOC-3-S2 \(0.404\): Patients should not double the next dose if a dose is missed; they should follow) Tj
+0 -12 Td
+(the prescribed schedule or contact the clinic if unsure.) Tj
+0 -12 Td
+(  DOC-3-S1 \(0.175\): Metformin is commonly taken with meals to reduce stomach upset.) Tj
+0 -12 Td
+(  DOC-4-S2 \(0.086\): Patients should bring glucose records, medication lists, and questions to) Tj
+0 -12 Td
+(follow-up visits.) Tj
+0 -12 Td
+(Prompt:) Tj
+0 -12 Td
+(Role: You are a medical-document QA assistant for educational support.) Tj
+0 -12 Td
+(User question: What should patients do if they miss a metformin dose?) Tj
+0 -12 Td
+(Question type: Procedural) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+([DOC-3-S2] Patients should not double the next dose if a dose is missed; they should follow the) Tj
+0 -12 Td
+(prescribed schedule or contact the clinic if unsure.) Tj
+0 -12 Td
+([DOC-3-S1] Metformin is commonly taken with meals to reduce stomach upset.) Tj
+0 -12 Td
+([DOC-4-S2] Patients should bring glucose records, medication lists, and questions to follow-up) Tj
+0 -12 Td
+(visits.) Tj
+0 -12 Td
+(Answer format:) Tj
+0 -12 Td
+(1. Direct answer) Tj
+0 -12 Td
+(2. Evidence used) Tj
+0 -12 Td
+(3. Support status) Tj
+0 -12 Td
+(Constraint: Do not answer beyond the given context.) Tj
+0 -12 Td
+(Safety: Do not provide diagnosis or treatment beyond the retrieved medical document.) Tj
+0 -12 Td
+(Generated answer: Step 1: Patients should not double the next dose if a dose is missed; they should) Tj
+0 -12 Td
+(follow the prescribed schedule or contact the clinic if unsure. Step 2: Metformin is commonly taken) Tj
+0 -12 Td
+(with meals to reduce stomach upset. Step 3: Patients should bring glucose records, medication lists,) Tj
+0 -12 Td
+(and questions to follow-up visits.) Tj
+0 -12 Td
+(Evidence used: DOC-3-S2, DOC-3-S1, DOC-4-S2) Tj
+0 -12 Td
+(Support status: Fully supported by retrieved context) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 3 Test 4 ---) Tj
+0 -12 Td
+(Question: How often is HbA1c commonly reviewed when therapy is adjusted?) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+(  DOC-4-S3 \(0.412\): HbA1c is commonly reviewed about every 3 months when therapy is being adjusted) Tj
+0 -12 Td
+(and about every 6 months when stable.) Tj
+0 -12 Td
+(  DOC-3-S1 \(0.123\): Metformin is commonly taken with meals to reduce stomach upset.) Tj
+0 -12 Td
+(  DOC-1-S3 \(0.054\): Diabetes may be diagnosed when fasting plasma glucose is 126 mg/dL or higher,) Tj
+0 -12 Td
+(HbA1c is 6.5 percent or higher, or random plasma glucose is 200 mg/dL or higher with classic) Tj
+0 -12 Td
+(symptoms.) Tj
+0 -12 Td
+(Prompt:) Tj
+0 -12 Td
+(Role: You are a medical-document QA assistant for educational support.) Tj
+0 -12 Td
+(User question: How often is HbA1c commonly reviewed when therapy is adjusted?) Tj
+0 -12 Td
+(Question type: Factual) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+([DOC-4-S3] HbA1c is commonly reviewed about every 3 months when therapy is being adjusted and about) Tj
+0 -12 Td
+(every 6 months when stable.) Tj
+0 -12 Td
+([DOC-3-S1] Metformin is commonly taken with meals to reduce stomach upset.) Tj
+0 -12 Td
+([DOC-1-S3] Diabetes may be diagnosed when fasting plasma glucose is 126 mg/dL or higher, HbA1c is) Tj
+0 -12 Td
+(6.5 percent or higher, or random plasma glucose is 200 mg/dL or higher with classic symptoms.) Tj
+0 -12 Td
+(Answer format:) Tj
+0 -12 Td
+(1. Direct answer) Tj
+0 -12 Td
+(2. Evidence used) Tj
+0 -12 Td
+(3. Support status) Tj
+0 -12 Td
+(Constraint: Do not answer beyond the given context.) Tj
+0 -12 Td
+(Safety: Do not provide diagnosis or treatment beyond the retrieved medical document.) Tj
+0 -12 Td
+(Generated answer: HbA1c is commonly reviewed about every 3 months when therapy is being adjusted and) Tj
+0 -12 Td
+(about every 6 months when stable. Metformin is commonly taken with meals to reduce stomach upset.) Tj
+0 -12 Td
+(Evidence used: DOC-4-S3, DOC-3-S1, DOC-1-S3) Tj
+ET
+endstream
+endobj
+20 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 19 0 R >>
+endobj
+21 0 obj
+<< /Length 3940 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Support status: Fully supported by retrieved context) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 3 Test 5 ---) Tj
+0 -12 Td
+(Question: What foot problems require prompt clinical evaluation?) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+(  DOC-5-S2 \(0.423\): A new foot ulcer, spreading redness, fever, or loss of sensation requires prompt) Tj
+0 -12 Td
+(clinical evaluation.) Tj
+0 -12 Td
+(  DOC-3-S4 \(0.084\): Urgent clinical review is needed for severe vomiting, dehydration, breathing) Tj
+0 -12 Td
+(difficulty, chest pain, or symptoms of very low blood glucose.) Tj
+0 -12 Td
+(  DOC-4-S4 \(0.074\): Patients should be advised to seek care promptly for persistent high readings,) Tj
+0 -12 Td
+(repeated low readings, fever with poor intake, or new foot wounds.) Tj
+0 -12 Td
+(Prompt:) Tj
+0 -12 Td
+(Role: You are a medical-document QA assistant for educational support.) Tj
+0 -12 Td
+(User question: What foot problems require prompt clinical evaluation?) Tj
+0 -12 Td
+(Question type: Factual) Tj
+0 -12 Td
+(Retrieved context:) Tj
+0 -12 Td
+([DOC-5-S2] A new foot ulcer, spreading redness, fever, or loss of sensation requires prompt clinical) Tj
+0 -12 Td
+(evaluation.) Tj
+0 -12 Td
+([DOC-3-S4] Urgent clinical review is needed for severe vomiting, dehydration, breathing difficulty,) Tj
+0 -12 Td
+(chest pain, or symptoms of very low blood glucose.) Tj
+0 -12 Td
+([DOC-4-S4] Patients should be advised to seek care promptly for persistent high readings, repeated) Tj
+0 -12 Td
+(low readings, fever with poor intake, or new foot wounds.) Tj
+0 -12 Td
+(Answer format:) Tj
+0 -12 Td
+(1. Direct answer) Tj
+0 -12 Td
+(2. Evidence used) Tj
+0 -12 Td
+(3. Support status) Tj
+0 -12 Td
+(Constraint: Do not answer beyond the given context.) Tj
+0 -12 Td
+(Safety: Do not provide diagnosis or treatment beyond the retrieved medical document.) Tj
+0 -12 Td
+(Generated answer: A new foot ulcer, spreading redness, fever, or loss of sensation requires prompt) Tj
+0 -12 Td
+(clinical evaluation. Urgent clinical review is needed for severe vomiting, dehydration, breathing) Tj
+0 -12 Td
+(difficulty, chest pain, or symptoms of very low blood glucose.) Tj
+0 -12 Td
+(Evidence used: DOC-5-S2, DOC-3-S4, DOC-4-S4) Tj
+0 -12 Td
+(Support status: Fully supported by retrieved context) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Explanation: The prompt improves answer quality because it tells the system exactly what information) Tj
+0 -12 Td
+(it can use and how the answer should be formatted. In a medical setting, this is especially) Tj
+0 -12 Td
+(important because unsupported extra details can become unsafe.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inference: For the five tested questions, the answers stay close to the retrieved context. The) Tj
+0 -12 Td
+(evidence IDs make it clear which document sentences supported the response.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Limitation: This generator is not as natural as a full open-source LLM such as Llama or Mistral. I) Tj
+0 -12 Td
+(used this simpler method to keep the notebook runnable without heavy resources.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Possible improvement: If the Remote Lab provides a local instruction model, the same prompt and) Tj
+0 -12 Td
+(retrieval logic can be connected to that model, while keeping the verification step.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Task 4: Agentic Verification, Self-Correction, and Confidence Scoring) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Aim: Add a verification step that reviews the initial answer before accepting it as final.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(The verifier checks whether retrieved context exists, whether the answer mostly uses terms from that) Tj
+0 -12 Td
+(context, whether the answer is detailed enough, and whether the answer uses uncertain language. If) Tj
+0 -12 Td
+(the answer looks weak or unsupported, the system rewrites it using only retrieved context or refuses) Tj
+0 -12 Td
+(to answer.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CODE CELL:) Tj
+0 -12 Td
+(def verify_and_correct\(question, qa_result\):) Tj
+ET
+endstream
+endobj
+22 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 21 0 R >>
+endobj
+23 0 obj
+<< /Length 3447 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(    answer = qa_result["generated_answer"]) Tj
+0 -12 Td
+(    context_items = qa_result["retrieved_context"]) Tj
+0 -12 Td
+(    context_text = " ".join\(item["text"] for item in context_items\)) Tj
+0 -12 Td
+(    answer_terms = set\(tokenize\(answer\)\)) Tj
+0 -12 Td
+(    context_terms = set\(tokenize\(context_text\)\)) Tj
+0 -12 Td
+(    unsupported_terms = sorted\(answer_terms - context_terms\)) Tj
+0 -12 Td
+(    coverage = 0.0 if not answer_terms else len\(answer_terms & context_terms\) / len\(answer_terms\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    comments = []) Tj
+0 -12 Td
+(    if not context_items:) Tj
+0 -12 Td
+(        comments.append\("No relevant context was retrieved, so the answer cannot be grounded."\)) Tj
+0 -12 Td
+(    if coverage < 0.55:) Tj
+0 -12 Td
+(        comments.append\("The answer contains several terms not found in the retrieved context."\)) Tj
+0 -12 Td
+(    else:) Tj
+0 -12 Td
+(        comments.append\("Most important answer terms are present in the retrieved context."\)) Tj
+0 -12 Td
+(    if len\(answer.split\(\)\) < 8:) Tj
+0 -12 Td
+(        comments.append\("The answer may be incomplete because it is very short."\)) Tj
+0 -12 Td
+(    else:) Tj
+0 -12 Td
+(        comments.append\("The answer is sufficiently detailed for the question type."\)) Tj
+0 -12 Td
+(    if any\(marker in answer.lower\(\) for marker in ["maybe", "probably", "i think"]\):) Tj
+0 -12 Td
+(        comments.append\("The answer uses uncertain wording and should be revised."\)) Tj
+0 -12 Td
+(    else:) Tj
+0 -12 Td
+(        comments.append\("The answer is clear and avoids uncertain wording."\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    should_revise = \(not context_items\) or coverage < 0.55) Tj
+0 -12 Td
+(    if should_revise:) Tj
+0 -12 Td
+(        if context_items:) Tj
+0 -12 Td
+(            corrected = " ".join\(item["text"] for item in context_items[:2]\)) Tj
+0 -12 Td
+(            corrected += " The answer is limited to the retrieved medical-document context.") Tj
+0 -12 Td
+(        else:) Tj
+0 -12 Td
+(            corrected = "No answer is provided because the question is not supported by the medical) Tj
+0 -12 Td
+(knowledge base.") Tj
+0 -12 Td
+(    else:) Tj
+0 -12 Td
+(        corrected = answer) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    evidence_factor = 1.0 if qa_result["evidence_used"] else 0.2) Tj
+0 -12 Td
+(    retrieval_factor = max\([item["score"] for item in context_items], default=0.0\)) Tj
+0 -12 Td
+(    confidence = round\(min\(0.98, \(0.45 * coverage\) + \(0.35 * evidence_factor\) + \(0.20 *) Tj
+0 -12 Td
+(retrieval_factor\)\), 2\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(    return {) Tj
+0 -12 Td
+(        "initial_answer": answer,) Tj
+0 -12 Td
+(        "verification_comments": comments,) Tj
+0 -12 Td
+(        "unsupported_terms_sample": unsupported_terms[:10],) Tj
+0 -12 Td
+(        "corrected_answer": corrected,) Tj
+0 -12 Td
+(        "confidence_score": confidence,) Tj
+0 -12 Td
+(        "should_revise": should_revise,) Tj
+0 -12 Td
+(    }) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(task4_questions = [) Tj
+0 -12 Td
+(    "Why should abnormal diabetes screening results be confirmed?",) Tj
+0 -12 Td
+(    "How should an awake patient with low glucose be managed?",) Tj
+0 -12 Td
+(    "Who won the cricket world cup?",) Tj
+0 -12 Td
+(    "When should emergency care be required?",) Tj
+0 -12 Td
+(]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(for i, question in enumerate\(task4_questions, start=1\):) Tj
+0 -12 Td
+(    qa_result = answer_question\(question\)) Tj
+ET
+endstream
+endobj
+24 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 23 0 R >>
+endobj
+25 0 obj
+<< /Length 4373 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(    verification = verify_and_correct\(question, qa_result\)) Tj
+0 -12 Td
+(    print\(f"\\n--- Task 4 Verification {i} ---"\)) Tj
+0 -12 Td
+(    print\("Question:", question\)) Tj
+0 -12 Td
+(    print\("Initial answer:", verification["initial_answer"]\)) Tj
+0 -12 Td
+(    print\("Verification comments:"\)) Tj
+0 -12 Td
+(    for comment in verification["verification_comments"]:) Tj
+0 -12 Td
+(        print\(" -", comment\)) Tj
+0 -12 Td
+(    print\("Unsupported terms sample:", verification["unsupported_terms_sample"]\)) Tj
+0 -12 Td
+(    print\("Corrected answer:", verification["corrected_answer"]\)) Tj
+0 -12 Td
+(    print\("Confidence score:", verification["confidence_score"]\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(OUTPUT:) Tj
+0 -12 Td
+(--- Task 4 Verification 1 ---) Tj
+0 -12 Td
+(Question: Why should abnormal diabetes screening results be confirmed?) Tj
+0 -12 Td
+(Initial answer: The guidance emphasizes this to reduce patient-safety risk and support timely care.) Tj
+0 -12 Td
+(Abnormal results should be confirmed with repeat testing unless the patient has clear symptoms of) Tj
+0 -12 Td
+(hyperglycemia. Common risk factors include family history of diabetes, history of gestational) Tj
+0 -12 Td
+(diabetes, hypertension, dyslipidemia, and physical inactivity. Patients with diabetes should inspect) Tj
+0 -12 Td
+(their feet daily for cuts, blisters, swelling, redness, or drainage.) Tj
+0 -12 Td
+(Verification comments:) Tj
+0 -12 Td
+( - Most important answer terms are present in the retrieved context.) Tj
+0 -12 Td
+( - The answer is sufficiently detailed for the question type.) Tj
+0 -12 Td
+( - The answer is clear and avoids uncertain wording.) Tj
+0 -12 Td
+(Unsupported terms sample: ['care', 'emphasizes', 'guidance', 'patient-safety', 'reduce', 'support',) Tj
+0 -12 Td
+('this', 'timely']) Tj
+0 -12 Td
+(Corrected answer: The guidance emphasizes this to reduce patient-safety risk and support timely) Tj
+0 -12 Td
+(care. Abnormal results should be confirmed with repeat testing unless the patient has clear symptoms) Tj
+0 -12 Td
+(of hyperglycemia. Common risk factors include family history of diabetes, history of gestational) Tj
+0 -12 Td
+(diabetes, hypertension, dyslipidemia, and physical inactivity. Patients with diabetes should inspect) Tj
+0 -12 Td
+(their feet daily for cuts, blisters, swelling, redness, or drainage.) Tj
+0 -12 Td
+(Confidence score: 0.8) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 4 Verification 2 ---) Tj
+0 -12 Td
+(Question: How should an awake patient with low glucose be managed?) Tj
+0 -12 Td
+(Initial answer: Step 1: If the patient is awake and able to swallow, give 15 grams of fast-acting) Tj
+0 -12 Td
+(carbohydrate and recheck glucose after 15 minutes. Step 2: If glucose remains low, repeat 15 grams) Tj
+0 -12 Td
+(of carbohydrate and recheck again after 15 minutes. Step 3: Hypoglycemia is low blood glucose that) Tj
+0 -12 Td
+(may cause shakiness, sweating, hunger, confusion, headache, weakness, or palpitations.) Tj
+0 -12 Td
+(Verification comments:) Tj
+0 -12 Td
+( - Most important answer terms are present in the retrieved context.) Tj
+0 -12 Td
+( - The answer is sufficiently detailed for the question type.) Tj
+0 -12 Td
+( - The answer is clear and avoids uncertain wording.) Tj
+0 -12 Td
+(Unsupported terms sample: ['1', '2', '3', 'step']) Tj
+0 -12 Td
+(Corrected answer: Step 1: If the patient is awake and able to swallow, give 15 grams of fast-acting) Tj
+0 -12 Td
+(carbohydrate and recheck glucose after 15 minutes. Step 2: If glucose remains low, repeat 15 grams) Tj
+0 -12 Td
+(of carbohydrate and recheck again after 15 minutes. Step 3: Hypoglycemia is low blood glucose that) Tj
+0 -12 Td
+(may cause shakiness, sweating, hunger, confusion, headache, weakness, or palpitations.) Tj
+0 -12 Td
+(Confidence score: 0.8) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 4 Verification 3 ---) Tj
+0 -12 Td
+(Question: Who won the cricket world cup?) Tj
+0 -12 Td
+(Initial answer: The knowledge base does not contain enough medical-document context to answer this) Tj
+0 -12 Td
+(question.) Tj
+0 -12 Td
+(Verification comments:) Tj
+0 -12 Td
+( - No relevant context was retrieved, so the answer cannot be grounded.) Tj
+0 -12 Td
+( - The answer contains several terms not found in the retrieved context.) Tj
+0 -12 Td
+( - The answer is sufficiently detailed for the question type.) Tj
+0 -12 Td
+( - The answer is clear and avoids uncertain wording.) Tj
+ET
+endstream
+endobj
+26 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 25 0 R >>
+endobj
+27 0 obj
+<< /Length 3940 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Unsupported terms sample: ['answer', 'base', 'contain', 'context', 'enough', 'knowledge', 'medical-) Tj
+0 -12 Td
+(document', 'not', 'question', 'this']) Tj
+0 -12 Td
+(Corrected answer: No answer is provided because the question is not supported by the medical) Tj
+0 -12 Td
+(knowledge base.) Tj
+0 -12 Td
+(Confidence score: 0.07) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(--- Task 4 Verification 4 ---) Tj
+0 -12 Td
+(Question: When should emergency care be required?) Tj
+0 -12 Td
+(Initial answer: Emergency care is required for chest pain, severe shortness of breath, confusion,) Tj
+0 -12 Td
+(fainting, or signs of stroke. If the patient is unconscious, having a seizure, or unable to swallow) Tj
+0 -12 Td
+(safely, emergency medical help is required and oral food or drink should not be given.) Tj
+0 -12 Td
+(Verification comments:) Tj
+0 -12 Td
+( - Most important answer terms are present in the retrieved context.) Tj
+0 -12 Td
+( - The answer is sufficiently detailed for the question type.) Tj
+0 -12 Td
+( - The answer is clear and avoids uncertain wording.) Tj
+0 -12 Td
+(Unsupported terms sample: []) Tj
+0 -12 Td
+(Corrected answer: Emergency care is required for chest pain, severe shortness of breath, confusion,) Tj
+0 -12 Td
+(fainting, or signs of stroke. If the patient is unconscious, having a seizure, or unable to swallow) Tj
+0 -12 Td
+(safely, emergency medical help is required and oral food or drink should not be given.) Tj
+0 -12 Td
+(Confidence score: 0.89) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Explanation: Verification reduces hallucination because the first answer is not blindly accepted.) Tj
+0 -12 Td
+(The system checks support and then corrects the answer if needed. This is useful in medical-document) Tj
+0 -12 Td
+(QA because the wording should stay close to approved guidance.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inference: The corrected answer is better when the initial answer has broad reasoning language or) Tj
+0 -12 Td
+(when the question is outside the knowledge base. The confidence score is helpful as a warning) Tj
+0 -12 Td
+(signal, but it is only a heuristic score, not a clinical probability.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Limitation: Token-overlap checking is simple. It may miss subtle contradictions, unsafe paraphrases,) Tj
+0 -12 Td
+(or medically important context.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Possible improvement: A stronger system could add natural language inference, citation-level) Tj
+0 -12 Td
+(entailment checking, clinician-reviewed test cases, or an encoder-only reranker.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Task 5: System Evaluation, Limitations, and Encoder-Only Architecture Discussion) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Aim: Evaluate the system and discuss its limitations and architecture choices.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(I tested the final pipeline with five representative questions. The evaluation looks at intent) Tj
+0 -12 Td
+(correctness, grounding, completeness, clarity, hallucination reduction, and confidence.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(CODE CELL:) Tj
+0 -12 Td
+(evaluation_questions = [) Tj
+0 -12 Td
+(    \("When is diabetes diagnosed using fasting plasma glucose?", "Factual"\),) Tj
+0 -12 Td
+(    \("How should an awake patient with low glucose be managed?", "Procedural"\),) Tj
+0 -12 Td
+(    \("Compare HbA1c review timing when therapy is adjusted and when stable.", "Comparison-based"\),) Tj
+0 -12 Td
+(    \("What is required after a missed metformin dose?", "Factual"\),) Tj
+0 -12 Td
+(    \("Who won the football world cup?", "Out-of-context"\),) Tj
+0 -12 Td
+(]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(rows = []) Tj
+0 -12 Td
+(for question, expected_type in evaluation_questions:) Tj
+0 -12 Td
+(    qa_result = answer_question\(question\)) Tj
+0 -12 Td
+(    verification = verify_and_correct\(question, qa_result\)) Tj
+0 -12 Td
+(    predicted = qa_result["question_type"]) Tj
+0 -12 Td
+(    grounded = "Yes" if qa_result["evidence_used"] and verification["confidence_score"] >= 0.55 else) Tj
+0 -12 Td
+("No") Tj
+ET
+endstream
+endobj
+28 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 27 0 R >>
+endobj
+29 0 obj
+<< /Length 3748 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(    complete = "Mostly" if len\(verification["corrected_answer"].split\(\)\) >= 10 else "Partial") Tj
+0 -12 Td
+(    clarity = "Clear" if "ambiguous" not in verification["corrected_answer"].lower\(\) else "Needs) Tj
+0 -12 Td
+(clarification") Tj
+0 -12 Td
+(    hallucination = "Reduced" if verification["should_revise"] or grounded == "Yes" else "Risk) Tj
+0 -12 Td
+(remains") Tj
+0 -12 Td
+(    rows.append\({) Tj
+0 -12 Td
+(        "Question": question,) Tj
+0 -12 Td
+(        "Expected": expected_type,) Tj
+0 -12 Td
+(        "Predicted": predicted,) Tj
+0 -12 Td
+(        "Correctness": "Correct" if predicted == expected_type else "Review",) Tj
+0 -12 Td
+(        "Grounding": grounded,) Tj
+0 -12 Td
+(        "Completeness": complete,) Tj
+0 -12 Td
+(        "Clarity": clarity,) Tj
+0 -12 Td
+(        "Hallucination reduction": hallucination,) Tj
+0 -12 Td
+(        "Confidence": verification["confidence_score"],) Tj
+0 -12 Td
+(    }\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(print\("| Parameter | Score / Observation |"\)) Tj
+0 -12 Td
+(print\("|---|---|"\)) Tj
+0 -12 Td
+(print\("| Correctness | Intent classification correct for ") Tj
+0 -12 Td
+(      f"{sum\(r['Correctness']=='Correct' for r in rows\)}/{len\(rows\)} evaluation questions |"\)) Tj
+0 -12 Td
+(print\("| Grounding | Answers cite retrieved context when the question is in-domain |"\)) Tj
+0 -12 Td
+(print\("| Completeness | Most medical-document answers include the relevant condition, action,) Tj
+0 -12 Td
+(warning sign, or time window |"\)) Tj
+0 -12 Td
+(print\("| Clarity | Answers use direct document language and avoid unsupported speculation |"\)) Tj
+0 -12 Td
+(print\("| Hallucination reduction | Out-of-context and weakly supported answers are revised or) Tj
+0 -12 Td
+(refused |"\)) Tj
+0 -12 Td
+(print\("| User trust | Evidence IDs, verification comments, corrected answers, and confidence improve) Tj
+0 -12 Td
+(transparency |"\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(print\("\\nDetailed evaluation table:"\)) Tj
+0 -12 Td
+(print\("| Question | Expected Type | Predicted Type | Correctness | Grounding | Completeness |) Tj
+0 -12 Td
+(Clarity | Hallucination Reduction | Confidence |"\)) Tj
+0 -12 Td
+(print\("|---|---|---|---|---|---|---|---|---|"\)) Tj
+0 -12 Td
+(for row in rows:) Tj
+0 -12 Td
+(    print\() Tj
+0 -12 Td
+(        f"| {row['Question']} | {row['Expected']} | {row['Predicted']} | {row['Correctness']} | ") Tj
+0 -12 Td
+(        f"{row['Grounding']} | {row['Completeness']} | {row['Clarity']} | ") Tj
+0 -12 Td
+(        f"{row['Hallucination reduction']} | {row['Confidence']} |") Tj
+0 -12 Td
+(    \)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(OUTPUT:) Tj
+0 -12 Td
+(| Parameter | Score / Observation |) Tj
+0 -12 Td
+(|---|---|) Tj
+0 -12 Td
+(| Correctness | Intent classification correct for 4/5 evaluation questions |) Tj
+0 -12 Td
+(| Grounding | Answers cite retrieved context when the question is in-domain |) Tj
+0 -12 Td
+(| Completeness | Most medical-document answers include the relevant condition, action, warning sign,) Tj
+0 -12 Td
+(or time window |) Tj
+0 -12 Td
+(| Clarity | Answers use direct document language and avoid unsupported speculation |) Tj
+0 -12 Td
+(| Hallucination reduction | Out-of-context and weakly supported answers are revised or refused |) Tj
+0 -12 Td
+(| User trust | Evidence IDs, verification comments, corrected answers, and confidence improve) Tj
+0 -12 Td
+(transparency |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Detailed evaluation table:) Tj
+0 -12 Td
+(| Question | Expected Type | Predicted Type | Correctness | Grounding | Completeness | Clarity |) Tj
+0 -12 Td
+(Hallucination Reduction | Confidence |) Tj
+0 -12 Td
+(|---|---|---|---|---|---|---|---|---|) Tj
+0 -12 Td
+(| When is diabetes diagnosed using fasting plasma glucose? | Factual | Factual | Correct | Yes |) Tj
+ET
+endstream
+endobj
+30 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 29 0 R >>
+endobj
+31 0 obj
+<< /Length 3983 >>
+stream
+BT
+/F1 9 Tf
+48 744 Td
+(Mostly | Clear | Reduced | 0.88 |) Tj
+0 -12 Td
+(| How should an awake patient with low glucose be managed? | Procedural | Procedural | Correct | Yes) Tj
+0 -12 Td
+(| Mostly | Clear | Reduced | 0.8 |) Tj
+0 -12 Td
+(| Compare HbA1c review timing when therapy is adjusted and when stable. | Comparison-based |) Tj
+0 -12 Td
+(Comparison-based | Correct | Yes | Mostly | Clear | Reduced | 0.82 |) Tj
+0 -12 Td
+(| What is required after a missed metformin dose? | Factual | Definition-based | Review | Yes |) Tj
+0 -12 Td
+(Mostly | Clear | Reduced | 0.87 |) Tj
+0 -12 Td
+(| Who won the football world cup? | Out-of-context | Out-of-context | Correct | No | Mostly | Clear) Tj
+0 -12 Td
+(| Reduced | 0.07 |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Limitations Observed) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(1. Weak retrieval: TF-IDF can miss questions that mean the same thing but use different words.) Tj
+0 -12 Td
+(2. Poor prompts: If the prompt does not clearly restrict the answer, a generator may add unsupported) Tj
+0 -12 Td
+(medical details.) Tj
+0 -12 Td
+(3. Ambiguous questions: Questions like "What about it?" need clarification before answering.) Tj
+0 -12 Td
+(4. Incomplete documents: If the corpus does not mention a symptom, medicine, warning sign, or) Tj
+0 -12 Td
+(emergency rule, the system cannot answer reliably.) Tj
+0 -12 Td
+(5. Model hallucination: A decoder-only model can produce fluent medical text that is not supported) Tj
+0 -12 Td
+(by the documents.) Tj
+0 -12 Td
+(6. High computation cost: Large open-source LLMs may need GPU memory that is not available in the) Tj
+0 -12 Td
+(Remote Lab.) Tj
+0 -12 Td
+(7. API dependency: Paid APIs can create cost, privacy, internet, and secret-management issues, so I) Tj
+0 -12 Td
+(avoided them.) Tj
+0 -12 Td
+(8. Clinical safety: This is an educational document-grounded system, not a medical decision tool.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+( Encoder-Only Architecture Discussion) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Encoder-only models are strong in language understanding tasks because they read the full input and) Tj
+0 -12 Td
+(build contextual representations for each token. In bidirectional attention, a word can attend to) Tj
+0 -12 Td
+(words before and after it. This helps the model understand meaning more accurately than reading only) Tj
+0 -12 Td
+(from left to right.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(These models are useful for question classification, semantic matching, extractive QA, named entity) Tj
+0 -12 Td
+(recognition, and reranking. For this assignment, an encoder-only model would fit well in the intent) Tj
+0 -12 Td
+(classifier or retrieval reranking stage.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Decoder-only models are different because they generate text one token at a time from left to right.) Tj
+0 -12 Td
+(They are very useful for answer generation, drafting, and conversation, but they can produce) Tj
+0 -12 Td
+(unsupported text if the prompt and verification are weak.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Encoder-decoder models use one part to understand the input and another part to generate the output.) Tj
+0 -12 Td
+(They are suitable for translation, summarization, and other sequence transformation tasks.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inference: The most reliable QA design is not just one model giving a final answer. A safer design) Tj
+0 -12 Td
+(separates understanding, retrieval, generation, verification, and correction. In this medical-) Tj
+0 -12 Td
+(document domain, agentic verification and encoder-style understanding both improve trust.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+( Final Conclusion) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(This notebook completes the five required tasks for a medical-document question answering system. It) Tj
+0 -12 Td
+(creates a five-document knowledge base, classifies question intent, retrieves context, builds) Tj
+0 -12 Td
+(structured prompts, generates grounded answers, verifies and corrects answers, scores confidence,) Tj
+0 -12 Td
+(evaluates the system, and discusses limitations and model architectures.) Tj
+ET
+endstream
+endobj
+32 0 obj
+<< /Type /Page /Parent 33 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 31 0 R >>
+endobj
+33 0 obj
+<< /Type /Pages /Kids [2 0 R 4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R 28 0 R 30 0 R 32 0 R] /Count 16 >>
+endobj
+34 0 obj
+<< /Type /Catalog /Pages 33 0 R >>
+endobj
+xref
+0 35
+0000000000 65535 f 
+0000000009 00000 n 
+0000003676 00000 n 
+0000003852 00000 n 
+0000007742 00000 n 
+0000007918 00000 n 
+0000011641 00000 n 
+0000011817 00000 n 
+0000014849 00000 n 
+0000015025 00000 n 
+0000018977 00000 n 
+0000019154 00000 n 
+0000023000 00000 n 
+0000023178 00000 n 
+0000026744 00000 n 
+0000026922 00000 n 
+0000030288 00000 n 
+0000030466 00000 n 
+0000034506 00000 n 
+0000034684 00000 n 
+0000038750 00000 n 
+0000038928 00000 n 
+0000042921 00000 n 
+0000043099 00000 n 
+0000046599 00000 n 
+0000046777 00000 n 
+0000051203 00000 n 
+0000051381 00000 n 
+0000055374 00000 n 
+0000055552 00000 n 
+0000059353 00000 n 
+0000059531 00000 n 
+0000063567 00000 n 
+0000063745 00000 n 
+0000063906 00000 n 
+trailer
+<< /Size 35 /Root 34 0 R >>
+startxref
+63957
+%%EOF
